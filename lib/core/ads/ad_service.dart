@@ -7,8 +7,8 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract final class AdIds {
-  static const androidBanner = 'ca-app-pub-1852108665659812/7973420361';
-  static const androidInterstitial = 'ca-app-pub-1852108665659812/2967760831';
+  static const androidBanner = String.fromEnvironment('ADMOB_BANNER_ID', defaultValue: 'ca-app-pub-3940256099942544/6300978111');
+  static const androidInterstitial = String.fromEnvironment('ADMOB_INTERSTITIAL_ID', defaultValue: 'ca-app-pub-3940256099942544/1033173712');
 }
 
 class AdsController extends ChangeNotifier {

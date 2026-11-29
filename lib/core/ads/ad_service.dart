@@ -7,8 +7,13 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract final class AdIds {
-  static const androidBanner = String.fromEnvironment('ADMOB_BANNER_ID', defaultValue: 'ca-app-pub-3940256099942544/6300978111');
-  static const androidInterstitial = String.fromEnvironment('ADMOB_INTERSTITIAL_ID', defaultValue: 'ca-app-pub-3940256099942544/1033173712');
+  static const androidBanner = String.fromEnvironment('ADMOB_BANNER_ID');
+  static const androidInterstitial = String.fromEnvironment(
+    'ADMOB_INTERSTITIAL_ID',
+  );
+
+  static bool get hasProductionIds =>
+      androidBanner.isNotEmpty && androidInterstitial.isNotEmpty;
 }
 
 class AdsController extends ChangeNotifier {
@@ -17,6 +22,9 @@ class AdsController extends ChangeNotifier {
   static final instance = AdsController._();
   static const removeAdsProductId = 'remove_ads';
   static const _entitlementKey = 'remove_ads_entitlement';
+  static const adsTemporarilySuspended = true;
+  static bool get adsServingEnabled =>
+      !adsTemporarilySuspended && AdIds.hasProductionIds;
 
   final Random _random = Random();
   final InAppPurchase _store = InAppPurchase.instance;
@@ -25,7 +33,9 @@ class AdsController extends ChangeNotifier {
   ProductDetails? _removeAdsProduct;
   InterstitialAd? _interstitial;
   int _openCount = 0;
-  int _nextInterstitialAt = 2;
+  int _nextInterstitialAt = 3;
+  DateTime? _lastInterstitialAt;
+  final List<DateTime> _interstitialHistory = <DateTime>[];
   bool _loadingInterstitial = false;
   bool _initialized = false;
   bool _storeAvailable = false;
@@ -58,9 +68,9 @@ class AdsController extends ChangeNotifier {
 
     _storeAvailable = await _store.isAvailable();
     if (_storeAvailable) {
-      final response = await _store.queryProductDetails(
-        const {removeAdsProductId},
-      );
+      final response = await _store.queryProductDetails(const {
+        removeAdsProductId,
+      });
       if (response.productDetails.isNotEmpty) {
         _removeAdsProduct = response.productDetails.first;
       } else if (response.error != null) {
@@ -73,7 +83,7 @@ class AdsController extends ChangeNotifier {
       _purchaseError = 'Google Play purchases are unavailable.';
     }
 
-    if (!_adsRemoved) {
+    if (!_adsRemoved && adsServingEnabled) {
       await MobileAds.instance.initialize();
       _resetThreshold();
       _loadInterstitial();
@@ -132,9 +142,7 @@ class AdsController extends ChangeNotifier {
     }
   }
 
-  Future<void> _handlePurchaseUpdates(
-    List<PurchaseDetails> purchases,
-  ) async {
+  Future<void> _handlePurchaseUpdates(List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
       if (purchase.productID != removeAdsProductId) continue;
 
@@ -183,10 +191,11 @@ class AdsController extends ChangeNotifier {
 
   void _resetThreshold() {
     _openCount = 0;
-    _nextInterstitialAt = 2 + _random.nextInt(2);
+    _nextInterstitialAt = 3 + _random.nextInt(2);
   }
 
   void _loadInterstitial() {
+    if (!adsServingEnabled) return;
     if (!_initialized && _preferences == null) return;
     if (_adsRemoved || _loadingInterstitial || _interstitial != null) return;
     _loadingInterstitial = true;
@@ -218,19 +227,31 @@ class AdsController extends ChangeNotifier {
   }
 
   void beforeExampleNavigation(VoidCallback navigate) {
-    if (_adsRemoved) {
+    if (_adsRemoved || !adsServingEnabled) {
       navigate();
       return;
     }
     _openCount++;
     final ad = _interstitial;
-    if (_openCount < _nextInterstitialAt || ad == null) {
+    final now = DateTime.now();
+    _interstitialHistory.removeWhere(
+      (shownAt) => now.difference(shownAt) >= const Duration(hours: 1),
+    );
+    final coolingDown =
+        _lastInterstitialAt != null &&
+        now.difference(_lastInterstitialAt!) < const Duration(seconds: 120);
+    if (_openCount < _nextInterstitialAt ||
+        ad == null ||
+        coolingDown ||
+        _interstitialHistory.length >= 10) {
       _loadInterstitial();
       navigate();
       return;
     }
 
     _interstitial = null;
+    _lastInterstitialAt = now;
+    _interstitialHistory.add(now);
     _resetThreshold();
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (shownAd) {
@@ -268,7 +289,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   }
 
   void _syncAdState() {
-    if (_controller.adsRemoved) {
+    if (_controller.adsRemoved || !AdsController.adsServingEnabled) {
       _ad?.dispose();
       _ad = null;
       if (mounted) setState(() => _loaded = false);
@@ -308,7 +329,10 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   @override
   Widget build(BuildContext context) {
     final ad = _ad;
-    if (_controller.adsRemoved || !_loaded || ad == null) {
+    if (_controller.adsRemoved ||
+        !AdsController.adsServingEnabled ||
+        !_loaded ||
+        ad == null) {
       return const SizedBox.shrink();
     }
     return ColoredBox(

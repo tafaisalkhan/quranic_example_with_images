@@ -1,7 +1,7 @@
 name: quran_examples
 description: Offline, multilingual Quran examples with verified-content boundaries.
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.5+7
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -21,6 +21,7 @@ dependencies:
   share_plus: ^10.0.2
   shared_preferences: ^2.3.2
   timezone: ^0.11.1
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -35,5 +36,3 @@ flutter:
     - assets/data/quran/
     - assets/data/translations/
     - assets/data/legacy/
-    - assets/images/examples/
-    - assets/audios/

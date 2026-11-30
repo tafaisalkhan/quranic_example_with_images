@@ -18,7 +18,7 @@ bool _shownThisSession = false;
 Future<void> showRandomSupportPrompt(BuildContext context) async {
   if (_shownThisSession || !context.mounted) return;
   final actions = SupportAction.values.toList();
-  if (AdsController.instance.adsRemoved || !AdsController.adsServingEnabled) {
+  if (AdsController.instance.adsRemoved) {
     actions.remove(SupportAction.noAds);
   }
   _shownThisSession = true;

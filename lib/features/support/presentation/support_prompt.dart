@@ -16,11 +16,38 @@ const _coffeeProductId = 'cofee';
 bool _shownThisSession = false;
 
 Future<void> showRandomSupportPrompt(BuildContext context) async {
-  if (_shownThisSession || !context.mounted) return;
-  final actions = SupportAction.values.toList();
-  if (AdsController.instance.adsRemoved) {
-    actions.remove(SupportAction.noAds);
+  if (!context.mounted) return;
+  if (await AdsController.instance.consumeStreakAdFreeNotice()) {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.celebration_rounded, size: 42),
+        title: const Text('4-Day Streak Reward!', textAlign: TextAlign.center),
+        content: const Text(
+          'You opened the app 4 days in a row. Enjoy 24 hours of ad-free reading!',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Awesome!'),
+          ),
+        ],
+      ),
+    );
+    return;
   }
+
+  if (_shownThisSession || !context.mounted) return;
+  final ads = AdsController.instance;
+  final actions = <SupportAction>[
+    if (!ads.appRated) SupportAction.rate,
+    if (!ads.coffeePurchased) SupportAction.coffee,
+    if (!ads.adsRemoved) SupportAction.noAds,
+  ];
+  if (actions.isEmpty) return;
   _shownThisSession = true;
   await showDialog<void>(
     context: context,
@@ -76,6 +103,7 @@ class _SupportDialogState extends State<_SupportDialog> {
     try {
       switch (widget.action) {
         case SupportAction.rate:
+          await AdsController.instance.markAppRated();
           final market = Uri.parse('market://details?id=$_packageName');
           if (!await launchUrl(market, mode: LaunchMode.externalApplication)) {
             await launchUrl(

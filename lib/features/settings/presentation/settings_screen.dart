@@ -82,6 +82,28 @@ class SettingsScreen extends StatelessWidget {
                   label: const Text('Restore purchase'),
                 ),
               ),
+            if (ads.rewardedReady && !ads.isAdFree)
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.play_circle_filled_rounded,
+                    color: Colors.amber,
+                  ),
+                  title: const Text('Watch Ad · 24 Hours Ad-Free'),
+                  subtitle: const Text(
+                    'Enjoy 24 hours of uninterrupted ad-free reading',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => ads.showRewardedAdFor24hAdFree(context),
+                ),
+              ),
+            if (ads.privacyOptionsRequired)
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_rounded),
+                title: const Text('Ad Privacy Options'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: ads.showPrivacyOptionsForm,
+              ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.text_increase),

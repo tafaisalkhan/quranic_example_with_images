@@ -11,7 +11,9 @@ Future<bool> showUpdatePromptIfAvailable(BuildContext context) async {
 
   try {
     final info = await InAppUpdate.checkForUpdate();
-    if (info.updateAvailability != UpdateAvailability.updateAvailable ||
+    if ((info.updateAvailability != UpdateAvailability.updateAvailable &&
+            info.updateAvailability !=
+                UpdateAvailability.developerTriggeredUpdateInProgress) ||
         !context.mounted) {
       return false;
     }

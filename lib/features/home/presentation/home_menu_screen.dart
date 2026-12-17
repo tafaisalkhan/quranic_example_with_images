@@ -129,6 +129,24 @@ class _HomeMenuScreenState extends State<HomeMenuScreen> {
                         ),
                       ),
                     ),
+                    ListenableBuilder(
+                      listenable: AdsController.instance,
+                      builder: (context, _) {
+                        final ads = AdsController.instance;
+                        if (!ads.rewardedReady || ads.isAdFree) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 14),
+                          child: _MenuButton(
+                            icon: Icons.play_circle_filled_rounded,
+                            label: 'Watch Ad · 24h Ad-Free',
+                            onPressed: () =>
+                                ads.showRewardedAdFor24hAdFree(context),
+                          ),
+                        );
+                      },
+                    ),
                     const Spacer(),
                   ],
                 ),

@@ -140,7 +140,7 @@ class _HomeMenuScreenState extends State<HomeMenuScreen> {
                           padding: const EdgeInsets.only(top: 14),
                           child: _MenuButton(
                             icon: Icons.play_circle_filled_rounded,
-                            label: 'Watch Ad · 24h Ad-Free',
+                            label: 'Watch Ad · Ad-Free Session',
                             onPressed: () =>
                                 ads.showRewardedAdFor24hAdFree(context),
                           ),

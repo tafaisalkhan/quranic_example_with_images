@@ -85,6 +85,7 @@ class AdsController extends ChangeNotifier {
   int _streakDays = 0;
   String _lastOpenDate = '';
   int _adFreeUntilUnix = 0;
+  bool _sessionAdFree = false;
   bool _pendingStreakNotice = false;
   String? _purchaseError;
 
@@ -98,7 +99,8 @@ class AdsController extends ChangeNotifier {
 
   bool get initialized => _initialized;
   bool get adsRemoved => _adsRemoved;
-  bool get isStreakAdFreeActive => _adFreeUntilUnix > _nowUnix();
+  bool get isStreakAdFreeActive =>
+      _sessionAdFree || _adFreeUntilUnix > _nowUnix();
   bool get isAdFree => _adsRemoved || isStreakAdFreeActive;
   bool get appRated => _appRated;
   bool get coffeePurchased => _coffeePurchased;
@@ -452,11 +454,10 @@ class AdsController extends ChangeNotifier {
 
   Future<void> _grant24HoursAdFree() async {
     final now = _nowUnix();
-    _adFreeUntilUnix = max(_adFreeUntilUnix, now) + 86400;
+    _sessionAdFree = true;
     _lastRewardedUnix = now;
     _interstitial?.dispose();
     _interstitial = null;
-    await _preferences?.setInt(_adFreeUntilUnixKey, _adFreeUntilUnix);
     await _preferences?.setInt(_lastRewardedUnixKey, _lastRewardedUnix);
     notifyListeners();
   }
@@ -488,7 +489,7 @@ class AdsController extends ChangeNotifier {
         await _grant24HoursAdFree();
         messenger?.showSnackBar(
           const SnackBar(
-            content: Text('24 hours of ad-free reading unlocked!'),
+            content: Text('Ad-free reading unlocked for this session!'),
           ),
         );
       },

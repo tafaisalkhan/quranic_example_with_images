@@ -89,9 +89,9 @@ class SettingsScreen extends StatelessWidget {
                     Icons.play_circle_filled_rounded,
                     color: Colors.amber,
                   ),
-                  title: const Text('Watch Ad · 24 Hours Ad-Free'),
+                  title: const Text('Watch Ad · Ad-Free This Session'),
                   subtitle: const Text(
-                    'Enjoy 24 hours of uninterrupted ad-free reading',
+                    'Enjoy uninterrupted ad-free reading for this session',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => ads.showRewardedAdFor24hAdFree(context),

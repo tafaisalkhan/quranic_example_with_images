@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../core/ads/ad_service.dart';
@@ -30,15 +31,30 @@ class HomeMenuScreen extends StatefulWidget {
 }
 
 class _HomeMenuScreenState extends State<HomeMenuScreen> {
+  String _bgImage = 'assets/images/examples/background.png';
+
   @override
   void initState() {
     super.initState();
+    _pickRandomBackground();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 800));
       if (!mounted) return;
       final updateShown = await showUpdatePromptIfAvailable(context);
       if (mounted && !updateShown) await showRandomSupportPrompt(context);
     });
+  }
+
+  Future<void> _pickRandomBackground() async {
+    try {
+      final list = await widget.examples.getExamples();
+      final images = list.map((e) => e.image).where((p) => p.isNotEmpty).toList();
+      if (images.isNotEmpty && mounted) {
+        setState(() {
+          _bgImage = images[Random().nextInt(images.length)];
+        });
+      }
+    } catch (_) {}
   }
 
   void _openExamples(BuildContext context, {bool favoritesOnly = false}) {
@@ -63,14 +79,22 @@ class _HomeMenuScreenState extends State<HomeMenuScreen> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset('assets/images/examples/background.png',
-                fit: BoxFit.cover),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 500),
+              child: Image.asset(
+                _bgImage,
+                key: ValueKey(_bgImage),
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+              ),
+            ),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x12000000), Color(0x66042320)],
+                  colors: [Color(0x55042320), Color(0xBB041C18)],
                 ),
               ),
             ),
@@ -174,22 +198,17 @@ class _MenuButton extends StatelessWidget {
         height: 62,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF42A5F5), Color(0xFF1565C0)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xE60E5A4C), Color(0xEB07332B)],
           ),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xB3FFFFFF), width: 1.4),
+          border: Border.all(color: const Color(0x99D4AF37), width: 1.2),
           boxShadow: const [
             BoxShadow(
-              color: Color(0xFF083B82),
-              offset: Offset(0, 7),
-              blurRadius: 0,
-            ),
-            BoxShadow(
-              color: Color(0x66000000),
-              offset: Offset(0, 11),
-              blurRadius: 12,
+              color: Color(0x55000000),
+              offset: Offset(0, 8),
+              blurRadius: 16,
             ),
           ],
         ),
@@ -206,11 +225,11 @@ class _MenuButton extends StatelessWidget {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: const Color(0x33FFFFFF),
+                      color: const Color(0x26D4AF37),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0x66FFFFFF)),
+                      border: Border.all(color: const Color(0x66D4AF37)),
                     ),
-                    child: Icon(icon, color: Colors.white, size: 23),
+                    child: Icon(icon, color: const Color(0xFFFFE082), size: 22),
                   ),
                   const SizedBox(width: 15),
                   Expanded(

@@ -574,6 +574,8 @@ class AdBannerSlot extends StatefulWidget {
 class _AdBannerSlotState extends State<AdBannerSlot> {
   BannerAd? _ad;
   bool _loaded = false;
+  int _retryAttempts = 0;
+  Timer? _retryTimer;
   AdsController get _controller => AdsController.instance;
 
   @override
@@ -585,6 +587,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
 
   void _syncAdState() {
     if (_controller.isAdFree || !AdsController.adsServingEnabled) {
+      _retryTimer?.cancel();
       _ad?.dispose();
       _ad = null;
       if (mounted) setState(() => _loaded = false);
@@ -594,12 +597,16 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   }
 
   void _loadBanner() {
+    if (!mounted || _controller.isAdFree || !AdsController.adsServingEnabled) {
+      return;
+    }
     final ad = BannerAd(
       adUnitId: AdIds.androidBanner,
       request: const AdRequest(),
       size: AdSize.banner,
       listener: BannerAdListener(
         onAdLoaded: (_) {
+          _retryAttempts = 0;
           if (mounted && !_controller.isAdFree) {
             setState(() => _loaded = true);
           }
@@ -607,6 +614,12 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
         onAdFailedToLoad: (failedAd, _) {
           failedAd.dispose();
           if (identical(_ad, failedAd)) _ad = null;
+          if (_retryAttempts < 4 && mounted && !_controller.isAdFree) {
+            final delaySec = 3 * (1 << _retryAttempts);
+            _retryAttempts++;
+            _retryTimer?.cancel();
+            _retryTimer = Timer(Duration(seconds: delaySec), _loadBanner);
+          }
         },
       ),
     );
@@ -616,6 +629,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     _controller.removeListener(_syncAdState);
     _ad?.dispose();
     super.dispose();

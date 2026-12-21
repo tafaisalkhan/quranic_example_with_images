@@ -25,7 +25,7 @@ Future<void> showRandomSupportPrompt(BuildContext context) async {
         icon: const Icon(Icons.celebration_rounded, size: 42),
         title: const Text('4-Day Streak Reward!', textAlign: TextAlign.center),
         content: const Text(
-          'You opened the app 4 days in a row. Enjoy 24 hours of ad-free reading!',
+          'You opened the app 4 days in a row. Enjoy ad-free reading for this session!',
           textAlign: TextAlign.center,
         ),
         actionsAlignment: MainAxisAlignment.center,

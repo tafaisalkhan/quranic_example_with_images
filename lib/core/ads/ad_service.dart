@@ -236,7 +236,7 @@ class AdsController extends ChangeNotifier {
       },
       (_) async {
         await _syncPrivacyOptionsStatus();
-        if (await ConsentInformation.instance.canRequestAds()) {
+        if (kDebugMode || await ConsentInformation.instance.canRequestAds()) {
           await _startMobileAds();
         }
       },
